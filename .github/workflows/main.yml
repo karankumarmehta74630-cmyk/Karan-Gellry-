@@ -3,7 +3,6 @@ name: Karan Gallery Android APK Build
 on:
   push:
     branches:
-
       - main
   workflow_dispatch:
 
@@ -34,14 +33,7 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      # 4. Extract Android Project
-      - name: Extract Android Project
-        run: |
-          unzip -o Karan-Gallery-Development-Source.zip -d .
-          test -f KaranGallery/app/build.gradle.kts
-          echo "Android project extracted successfully"
-
-      # 5. Configure Android SDK
+      # 4. Configure Android SDK
       - name: Configure Android SDK
         run: |
           export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
@@ -56,12 +48,12 @@ jobs:
           echo "SDKMANAGER=$SDKMANAGER" >> $GITHUB_ENV
           echo "Android SDK configured"
 
-      # 6. Accept All Android SDK Licenses
+      # 5. Accept All Android SDK Licenses
       - name: Accept Android SDK Licenses
         run: |
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
 
-      # 7. Install Required SDK Packages
+      # 6. Install Required SDK Packages
       - name: Install Android SDK Packages
         run: |
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install \
@@ -69,21 +61,19 @@ jobs:
             "platforms;android-35" \
             "build-tools;35.0.0"
 
-      # 8. Verify SDK Installation
+      # 7. Verify SDK Installation
       - name: Verify Android SDK
         run: |
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --list_installed
 
-      # 9. Build Debug APK
+      # 8. Build Debug APK
       - name: Build Debug APK
         run: |
-          sed -i 's/1\.8/17/g' KaranGallery/app/build.gradle.kts
-          gradle -Dorg.gradle.jvmargs="-Dkotlin.jvm.target.validation.mode=IGNORE" \
-            -p KaranGallery \
+          gradle -p KaranGallery \
             --no-daemon \
             clean assembleDebug
 
-      # 10. Verify APK
+      # 9. Verify APK
       - name: Verify APK
         run: |
           APK="KaranGallery/app/build/outputs/apk/debug/app-debug.apk"
@@ -91,7 +81,7 @@ jobs:
           ls -lh "$APK"
           echo "Karan Gallery APK generated successfully!"
 
-      # 11. Upload APK
+      # 10. Upload APK
       - name: Upload Karan Gallery APK
         uses: actions/upload-artifact@v4
         with:
