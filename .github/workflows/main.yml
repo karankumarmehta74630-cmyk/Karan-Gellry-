@@ -3,8 +3,7 @@ name: Karan Gallery Android APK Build
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -34,52 +33,38 @@ jobs:
         run: |
           unzip -o Karan-Gallery-Development-Source.zip -d .
           test -f KaranGallery/app/build.gradle.kts
-          echo "Android project extracted successfully"
 
-      - name: Configure Java and Kotlin JVM 17
+      - name: Configure JVM 17
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
+          cat >> KaranGallery/app/build.gradle.kts <<'EOF'
 
-          p = Path("KaranGallery/app/build.gradle.kts")
-          s = p.read_text()
+          tasks.withType<JavaCompile>().configureEach {
+              sourceCompatibility = "17"
+              targetCompatibility = "17"
+          }
 
-          if "sourceCompatibility" not in s:
-              s = s.replace(
-                  "    buildFeatures { compose = true }",
-                  """    compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
+          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+              kotlinOptions.jvmTarget = "17"
+          }
+          EOF
 
-              kotlinOptions {
-                  jvmTarget = "17"
-              }
-
-              buildFeatures { compose = true }"""
-              )
-
-          p.write_text(s)
-          print("JVM target configured successfully")
-          PY
-
-       
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
           accept-android-sdk-licenses: true
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
+
+      - name: Install Android SDK Packages
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Build Debug APK
         run: gradle -p KaranGallery assembleDebug
 
       - name: Verify APK
         run: |
-          ls -lh KaranGallery/app/build/outputs/apk/debug/
           test -f KaranGallery/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh KaranGallery/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
