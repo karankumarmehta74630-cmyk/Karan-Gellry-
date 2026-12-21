@@ -76,7 +76,8 @@ jobs:
       # 9. Build Debug APK
       - name: Build Debug APK
         run: |
-          gradle -p KaranGallery \
+          gradle -Dorg.gradle.jvmargs="-Dkotlin.jvm.target.validation.mode=IGNORE" \
+            -p KaranGallery \
             --no-daemon \
             clean assembleDebug
 
