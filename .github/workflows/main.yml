@@ -49,7 +49,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "platform-tools" "build-tools;35.0.0"
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug
+        run: gradle assembleDebug
 
       - name: Upload Karan Gallery APK
         uses: actions/upload-artifact@v4
