@@ -63,8 +63,15 @@ jobs:
           print("JVM target configured successfully")
           PY
 
+       
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
 
       - name: Build Debug APK
         run: gradle -p KaranGallery assembleDebug
