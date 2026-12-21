@@ -3,6 +3,7 @@ name: Karan Gallery Android APK Build
 on:
   push:
     branches:
+
       - main
   workflow_dispatch:
 
@@ -76,6 +77,7 @@ jobs:
       # 9. Build Debug APK
       - name: Build Debug APK
         run: |
+          sed -i 's/1\.8/17/g' KaranGallery/app/build.gradle.kts
           gradle -Dorg.gradle.jvmargs="-Dkotlin.jvm.target.validation.mode=IGNORE" \
             -p KaranGallery \
             --no-daemon \
