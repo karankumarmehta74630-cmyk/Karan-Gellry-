@@ -3,7 +3,8 @@ name: Karan Gallery Android APK Build
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -15,25 +16,32 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+
+      # 1. Download Repository
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      # 2. Install Java 17
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Gradle
+      # 3. Setup Gradle
+      - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
+      # 4. Extract Android Project
       - name: Extract Android Project
         run: |
           unzip -o Karan-Gallery-Development-Source.zip -d .
           test -f KaranGallery/app/build.gradle.kts
+          echo "Android project extracted successfully"
 
+      # 5. Configure Java and Kotlin JVM
       - name: Configure JVM 17
         run: |
           cat >> KaranGallery/app/build.gradle.kts <<'EOF'
@@ -48,32 +56,56 @@ jobs:
           }
           EOF
 
-      
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          accept-android-sdk-licenses: false
-
-      - name: Accept All SDK Licenses
+      # 6. Configure Android SDK
+      - name: Configure Android SDK
         run: |
-          yes | sdkmanager --licenses || true
+          export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          test -d "$ANDROID_HOME"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
+          echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
 
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" \
+            -type f -name sdkmanager | sort -V | tail -n 1)
+
+          test -n "$SDKMANAGER"
+          echo "SDKMANAGER=$SDKMANAGER" >> $GITHUB_ENV
+          echo "Android SDK configured"
+
+      # 7. Accept All Android SDK Licenses
+      - name: Accept Android SDK Licenses
+        run: |
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
+
+      # 8. Install Required SDK Packages
       - name: Install Android SDK Packages
         run: |
-          sdkmanager --install \
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install \
             "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0"
 
-      - name: Build Debug APK
-        run: gradle -p KaranGallery assembleDebug
+      # 9. Verify SDK Installation
+      - name: Verify Android SDK
+        run: |
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --list_installed
 
+      # 10. Build Debug APK
+      - name: Build Debug APK
+        run: |
+          gradle -p KaranGallery \
+            --no-daemon \
+            clean assembleDebug
+
+      # 11. Verify APK
       - name: Verify APK
         run: |
-          test -f KaranGallery/app/build/outputs/apk/debug/app-debug.apk
-          ls -lh KaranGallery/app/build/outputs/apk/debug/app-debug.apk
+          APK="KaranGallery/app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK"
+          ls -lh "$APK"
+          echo "Karan Gallery APK generated successfully!"
 
-      - name: Upload APK
+      # 12. Upload APK
+      - name: Upload Karan Gallery APK
         uses: actions/upload-artifact@v4
         with:
           name: Karan-Gallery-APK
