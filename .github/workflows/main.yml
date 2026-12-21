@@ -1,9 +1,10 @@
 
-name: Karan Gallery APK Build
+name: Karan Gallery Android APK Build
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -11,13 +12,14 @@ permissions:
 
 jobs:
   build:
+    name: Build Karan Gallery APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -28,15 +30,54 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract Project
-        run: unzip -q Karan-Gallery-Development-Source.zip -d .
+      - name: Extract Android Project
+        run: |
+          unzip -o Karan-Gallery-Development-Source.zip -d .
+          test -f KaranGallery/app/build.gradle.kts
+          echo "Android project extracted successfully"
 
-      - name: Build Android APK
+      - name: Configure Java and Kotlin JVM 17
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("KaranGallery/app/build.gradle.kts")
+          s = p.read_text()
+
+          if "sourceCompatibility" not in s:
+              s = s.replace(
+                  "    buildFeatures { compose = true }",
+                  """    compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+
+              buildFeatures { compose = true }"""
+              )
+
+          p.write_text(s)
+          print("JVM target configured successfully")
+          PY
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build Debug APK
         run: gradle -p KaranGallery assembleDebug
+
+      - name: Verify APK
+        run: |
+          ls -lh KaranGallery/app/build/outputs/apk/debug/
+          test -f KaranGallery/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Karan-Gallery-APK
-          path: KaranGallery/app/build/outputs/apk/debug/*.apk
+          path: KaranGallery/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 30
